@@ -33,7 +33,9 @@ DM 진행 화면의 지급(«지급») 창, 아이템 탭.
   DB `character_items` 에 `trinket:custom:%EB%85%B9%EC%8A%A8%20%EC%9D%80%EB%B0%98%EC%A7%80` 누적.
 - 스크린샷: 폰 412 / PC 1280 × 라이트·다크 (파일함에 보냄).
 
-## 남은 일
+## 배포
 
-- [ ] TEST 배포 (`flyctl deploy -c fly.toml -a moheom-gaeseol --ha=false`) — Fly 접근 필요.
-- [ ] TEST 화면 확인 뒤 PROD 는 대표님 지시가 있을 때만.
+- TEST v182 배포 완료(2026-12-10). `flyctl status` 182·체크 1/1 통과, 사이트 200.
+- 배포된 청크(`/_next/static/chunks/1gf-0qo1t7_1s.js`)에 «잡동사니»가 들어간 것 확인.
+- TEST 로그인 정보가 없어 TEST 화면 캡처는 아직 못 했다. 대표님 확인 또는 테스트 계정 필요.
+- PROD 는 대표님 지시가 있을 때만.
