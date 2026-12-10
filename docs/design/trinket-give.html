@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 — 이름으로 직접 주기</title>
+<style>
+  :root{
+    --page:#f2f4f6; --surface:#fff; --inset:#f2f4f6; --field:#f9fafb;
+    --ink:#191f28; --foreground:#191f28; --muted:#6b7684; --faint:#8b95a1;
+    --line:#e5e8eb; --line-strong:#d1d6db; --divide:#eef0f2;
+    --primary:#1b64da; --primary-fill:#1b64da; --primary-hover:#1857c4;
+    --primary-soft:#e8f3ff; --on-primary:#fff; --on-ink:#fff;
+    --danger-soft:#fff0f1; --danger:#e42939;
+    --track:#e5e8eb; --knob:#fff; --hairline:#191f280a;
+    --shadow:0 24px 64px rgba(16,20,28,.22), 0 2px 8px rgba(16,20,28,.06);
+  }
+  html.dark{
+    --page:#10141c; --surface:#1b212d; --inset:#121722; --field:#242b3a;
+    --ink:#e8edf5; --foreground:#f2f4f6; --muted:#a9b3c1; --faint:#8d98a8;
+    --line:#343c4c; --line-strong:#434c5e; --divide:#2e3646;
+    --primary:#9ec2ff; --primary-fill:#1b64da; --primary-hover:#3d7ef0;
+    --primary-soft:#1a2d4d; --on-primary:#fff; --on-ink:#141820;
+    --danger-soft:#3d2228; --danger:#ff8d98;
+    --track:#3a4356; --knob:#fff; --hairline:#ffffff0f;
+    --shadow:0 24px 64px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--page); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-size:15px; line-height:1.45;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  input,textarea{font:inherit;color:inherit}
+
+  /* ---------- 배경: DM 진행 화면 ---------- */
+  .app{
+    height:100vh; padding:14px; display:grid; gap:14px;
+    grid-template-columns:300px minmax(0,1fr) 336px;
+  }
+  .panel{
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:16px; overflow:hidden; min-height:0;
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; border-bottom:1px solid var(--divide);
+    font-weight:700; font-size:14px;
+  }
+  .panel-head .sub{font-weight:500;color:var(--muted);font-size:12px}
+
+  .log-rows{list-style:none;margin:0;padding:6px 8px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+  .log-rows li{
+    font-size:12.5px;color:var(--muted);padding:8px 8px;border-radius:8px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .log-rows li:nth-child(odd){background:var(--field)}
+  .log-rows b{color:var(--ink);font-weight:600}
+
+  .stage{padding:20px;display:flex;flex-direction:column;gap:14px}
+  .stage h2{margin:0;font-size:20px}
+  .stage .meta{color:var(--muted);font-size:13px}
+  .dice{
+    margin-top:auto;border:1px solid var(--line);border-radius:14px;
+    background:var(--field);padding:16px;font-size:13px;color:var(--muted);
+  }
+  .dice strong{display:block;color:var(--ink);font-size:14px;margin-bottom:6px}
+
+  .char{padding:16px;display:flex;flex-direction:column;gap:12px}
+  .avatar{width:56px;height:56px;border-radius:16px;background:var(--inset);border:1px solid var(--line)}
+  .char .name{font-weight:700;font-size:16px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;color:var(--muted);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  .hp{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .hp .bar{flex:1;height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+  .hp .bar i{display:block;height:100%;width:100%;background:#12a150}
+  .char-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px}
+  .btn-ghost,.btn-solid{
+    height:38px;border-radius:10px;font-size:13px;font-weight:600;
+    display:grid;place-items:center;
+  }
+  .btn-ghost{background:var(--field);border:1px solid var(--line)}
+  .btn-solid{background:var(--primary-fill);color:#fff}
+
+  /* ---------- 어둡게 + 모달 ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(16,20,28,.45);z-index:10}
+  .wrap{position:fixed;inset:0;z-index:11;display:grid;place-items:center;padding:16px}
+  .modal{
+    width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;
+    background:var(--surface);border-radius:20px;box-shadow:var(--shadow);
+    padding:22px 22px 20px;
+  }
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .modal-head h1{margin:0;font-size:22px;letter-spacing:-.02em}
+  .modal-head p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  .close{font-size:13px;color:var(--muted);padding:6px 4px}
+
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .tab{height:42px;border-radius:12px;background:var(--page);color:var(--muted);font-weight:600;font-size:14px}
+  .tab.on{background:var(--ink);color:var(--on-ink)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+  .chip{
+    flex:0 0 auto;height:32px;padding:0 9px;border-radius:999px;
+    background:var(--page);color:var(--muted);font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;
+  }
+  .chip.on{background:var(--ink);color:var(--on-ink)}
+
+  .search{
+    display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;
+    border:1px solid var(--line);border-radius:12px;background:var(--field);
+    color:var(--faint);font-size:14px;margin-bottom:10px;
+  }
+  .search svg{flex:0 0 auto;opacity:.7}
+
+
+  .items{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:7px}
+  .items li{
+    border:1px solid var(--line);border-radius:12px;padding:11px 14px;
+    background:var(--surface);
+  }
+  .items .n{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .items .p{font-size:12.5px;color:var(--muted);margin-top:1px}
+
+  .label{font-size:12.5px;color:var(--muted);margin:0 0 7px;font-weight:600}
+  .input,textarea.input{
+    width:100%;height:46px;border:1px solid var(--line);border-radius:12px;
+    background:var(--field);padding:0 14px;font-size:15px;outline:none;
+  }
+  textarea.input{height:64px;padding:11px 14px;resize:none;line-height:1.4}
+  .input::placeholder{color:var(--faint)}
+  .input:focus{border-color:var(--primary);background:var(--surface)}
+  .field{margin-bottom:12px}
+  .hint{font-size:12px;color:var(--faint);margin:-4px 0 14px}
+
+  .primary{
+    width:100%;height:50px;border-radius:12px;background:var(--primary-fill);
+    color:var(--on-primary);font-size:16px;font-weight:700;
+  }
+
+  .form-top{display:flex;align-items:center;gap:6px;margin:-4px 0 14px;color:var(--muted);font-size:13px}
+  .form-top .back{font-weight:600;color:var(--ink)}
+  .form-title{font-size:15px;font-weight:700;margin:0 0 12px}
+  .form-sub{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+
+  #body-form{display:none}
+  body.form #body-list{display:none}
+  body.form #body-form{display:block}
+
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr;padding:0}
+    .log,.side{display:none}
+    .stage{border:0;border-radius:0;padding:16px}
+    .wrap{padding:0;place-items:end stretch}
+    .modal{
+      width:100%;max-height:94vh;border-radius:20px 20px 0 0;
+      padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+    }
+    .modal-head h1{font-size:20px}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="panel log">
+    <div class="panel-head"><span>로그</span><span class="sub">오늘</span></div>
+    <ul class="log-rows">
+      <li><b>바바 토르</b> 님의 1 GP 전달을 수락했어요</li>
+      <li>토르 <b>바바</b> 님에게 1 GP 전달을 요청했어요</li>
+      <li><b>바바 토르</b> 님에게서 1 GP 전달 요청이 왔어요</li>
+      <li>토르 <b>바바</b> 님에게 1 GP 전달을 요청했어요</li>
+      <li><b>바바 토르</b> 님의 1 GP 전달을 수락했어요</li>
+      <li>토르 <b>바바</b> 님에게 1 GP 전달을 요청했어요</li>
+    </ul>
+  </aside>
+
+  <main class="panel stage">
+    <h2>던전마스터</h2>
+    <p class="meta">정상 · 16°C · 강풍 · 강수 없음</p>
+    <div class="dice">
+      <strong>오늘의 날씨</strong>
+      d20 3축으로 굴렸어요. 모험 안 시각은 오후 4시 20분.
+    </div>
+  </main>
+
+  <aside class="panel side">
+    <div class="char">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="avatar"></div>
+        <div>
+          <div class="name">첸 남</div>
+          <div style="font-size:12.5px;color:var(--muted)">노움 · 2레벨 음유시인</div>
+        </div>
+      </div>
+      <div class="tags"><span class="tag">오프라인</span><span class="tag">HP 13/13</span></div>
+      <div class="hp"><span>HP</span><div class="bar"><i></i></div><span>13/13</span></div>
+      <div style="font-size:12px;color:var(--muted)">상시 인지 11 · 상시 통찰 11 · 아동의 시야 18m</div>
+      <div class="char-actions">
+        <button class="btn-ghost">시트 열기</button>
+        <button class="btn-solid">지금</button>
+        <button class="btn-ghost">귓속말</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="scrim"></div>
+
+<div class="wrap">
+  <section class="modal" role="dialog" aria-label="지급">
+    <header class="modal-head">
+      <div>
+        <h1>지금</h1>
+        <p>토르</p>
+      </div>
+      <button class="close">닫기</button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab on">아이템</button>
+      <button class="tab">경험치</button>
+      <button class="tab">금화</button>
+    </div>
+
+    <div class="chips">
+      <span class="chip">전체</span>
+      <span class="chip">무기</span>
+      <span class="chip">탄약</span>
+      <span class="chip">갑옷</span>
+      <span class="chip">도구</span>
+      <span class="chip on" data-default>모험 장비</span>
+      <span class="chip">배낭</span>
+      <span class="chip" id="chip-trinket">잡동사니</span>
+    </div>
+
+    <div id="body-list">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        이름 찾기
+      </div>
+
+      <ul class="items">
+        <li><div class="n">갈고리</div><div class="p">2 GP</div></li>
+        <li><div class="n">거울</div><div class="p">5 GP</div></li>
+        <li><div class="n">게임 세트</div><div class="p">1 GP</div></li>
+        <li><div class="n">도둑 도구</div><div class="p">25 GP</div></li>
+      </ul>
+
+      <p class="label">수량</p>
+      <input class="input" value="1" inputmode="numeric" style="margin-bottom:16px">
+      <button class="primary">확인</button>
+    </div>
+
+    <div id="body-form">
+      <div class="form-top"><button class="back">‹ 목록</button></div>
+      <p class="form-title">잡동사니</p>
+
+      <div class="field">
+        <p class="label">이름</p>
+        <input class="input" placeholder="예: 녹슨 은반지" autofocus>
+      </div>
+
+      <div class="field">
+        <p class="label">수량</p>
+        <input class="input" value="1" inputmode="numeric">
+      </div>
+
+      <div class="field">
+        <p class="label">설명 (선택)</p>
+        <textarea class="input" placeholder="예: 안쪽에 이니셜이 새겨져 있다"></textarea>
+      </div>
+
+      <button class="primary">이 이름으로 주기</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme') === 'dark') document.documentElement.classList.add('dark');
+
+  const chips = [...document.querySelectorAll('.chip')];
+  const trinket = document.getElementById('chip-trinket');
+  const fallback = document.querySelector('.chip[data-default]');
+
+  function showForm(on) {
+    document.body.classList.toggle('form', on);
+    chips.forEach((c) => c.classList.remove('on'));
+    (on ? trinket : fallback).classList.add('on');
+  }
+
+  trinket.addEventListener('click', () => showForm(true));
+  document.querySelector('.form-top .back').addEventListener('click', () => showForm(false));
+  if (q.get('state') === 'form') showForm(true);
+</script>
+</body>
+</html>
