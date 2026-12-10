@@ -64,7 +64,7 @@
 ### C. 운영·정리
 | # | 내용 | 주의 |
 |---|---|---|
-| 1 | PROD 에 v176 이후 배포 대기 | **대표님 명시 지시 때만.** 스냅샷 + VACUUM INTO 백업 + 행 수 비교 |
+| 1 | ~~PROD 에 v176 이후 배포 대기~~ | **완료(2026-12-10, v17)**. 스냅샷 `vs_lObQy2QBJmASOQVLGwR`, 백업 `backups/backup-pre·post-v183-20261210-06*.sqlite`, 행 수 42표 동일·`adventure_shop_goods` 1건만 증가(사용 중 추가) |
 | 6 | `MAIL_FROM_NAME` 이 아직 「모험 개설」일 수 있음 | 시크릿 이름만 확인, 값은 대표님께 |
 | 7 | TEST 잔여 데이터(「푸시 알림 테스트」 모험, home-layout@example.com, 「상점」 상점 2개) | 데이터 삭제 → **승인 후** |
 | 10 | 스킬 문서의 `--exclude=data` → `--exclude=./data` | 그 스킬 문서가 이 컴퓨터에 있는지부터 |
